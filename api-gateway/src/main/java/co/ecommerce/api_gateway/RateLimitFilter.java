@@ -19,9 +19,15 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
-        String clientIp = exchange.getRequest().getRemoteAddress() != null
-                ? exchange.getRequest().getRemoteAddress().getAddress().getHostAddress()
-                : "unknown";
+        String clientIp = "unknown";
+        try {
+            if (exchange.getRequest().getRemoteAddress() != null
+                    && exchange.getRequest().getRemoteAddress().getAddress() != null) {
+                clientIp = exchange.getRequest().getRemoteAddress().getAddress().getHostAddress();
+            }
+        } catch (Exception e) {
+            clientIp = "unknown";
+        }
 
         AtomicInteger count = requestCounts.computeIfAbsent(clientIp, k -> new AtomicInteger(0));
 

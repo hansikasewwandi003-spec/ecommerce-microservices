@@ -25,7 +25,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
 
         
-        if (path.equals("/auth/register") || path.equals("/auth/login")) {
+        if (path.equals("/auth/register")
+                || path.equals("/auth/login")
+                || path.startsWith("/swagger-ui")
+                || path.equals("/swagger-ui.html")
+                || path.startsWith("/v3/api-docs")
+                || path.startsWith("/webjars")) {
             filterChain.doFilter(request, response);
             return;
         }
@@ -38,7 +43,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             return;
         }
 
-        String token = authHeader.substring(7); 
+        String token = authHeader.substring(7);
 
         if (!jwtUtil.isTokenValid(token)) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
@@ -46,7 +51,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             return;
         }
 
-        
         String username = jwtUtil.extractUsername(token);
         request.setAttribute("username", username);
 
