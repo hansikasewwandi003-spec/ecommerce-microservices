@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>E-Commerce Client</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 20px; background: #f5f5f5; }
+  h1 { color: #16213e; }
+  section { background: white; padding: 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  h2 { margin-top: 0; color: #0f3460; font-size: 18px; }
+  input { display: block; width: 100%; padding: 8px; margin: 6px 0; box-sizing: border-box; }
+  button { background: #0f3460; color: white; border: none; padding: 10px 16px; border-radius: 4px; cursor: pointer; margin-top: 8px; }
+  button:hover { background: #16213e; }
+  pre { background: #eee; padding: 10px; border-radius: 4px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+  .product { border-bottom: 1px solid #ddd; padding: 8px 0; }
+</style>
+</head>
+<body>
+
+<h1>E-Commerce Microservices — Client</h1>
+<p>Connects through the API Gateway at <code>http://localhost:8082</code></p>
+
+<section>
+  <h2>1. Register</h2>
+  <input id="regUsername" placeholder="Username" value="clientuser">
+  <input id="regPassword" placeholder="Password" type="password" value="pass123">
+  <button onclick="register()">Register</button>
+  <pre id="regResult"></pre>
+</section>
+
+<section>
+  <h2>2. Login</h2>
+  <input id="loginUsername" placeholder="Username" value="clientuser">
+  <input id="loginPassword" placeholder="Password" type="password" value="pass123">
+  <button onclick="login()">Login</button>
+  <pre id="loginResult"></pre>
+</section>
+
+<section>
+  <h2>3. Products</h2>
+  <button onclick="loadProducts()">Refresh Product List</button>
+  <div id="productList"></div>
+
+  <h3>Add Product</h3>
+  <input id="prodName" placeholder="Name" value="Wireless Mouse">
+  <input id="prodDesc" placeholder="Description" value="Ergonomic wireless mouse">
+  <input id="prodPrice" placeholder="Price" type="number" value="2500">
+  <input id="prodStock" placeholder="Stock" type="number" value="50">
+  <button onclick="addProduct()">Add Product</button>
+  <pre id="prodResult"></pre>
+</section>
+
+<section>
+  <h2>4. Protected Profile (requires login)</h2>
+  <button onclick="getProfile()">Get My Profile</button>
+  <pre id="profileResult"></pre>
+</section>
+
+<script>
+const GATEWAY = "http://localhost:8082";
+const API_KEY = "product-service-secret-key-123";
+let jwtToken = "";
+
+async function register() {
+  const res = await fetch(`${GATEWAY}/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      username: document.getElementById("regUsername").value,
+      password: document.getElementById("regPassword").value
+    })
+  });
+  document.getElementById("regResult").textContent = await res.text();
+}
+
+async function login() {
+  const res = await fetch(`${GATEWAY}/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      username: document.getElementById("loginUsername").value,
+      password: document.getElementById("loginPassword").value
+    })
+  });
+  const data = await res.json();
+  if (data.token) jwtToken = data.token;
+  document.getElementById("loginResult").textContent = JSON.stringify(data, null, 2);
+}
+
+async function loadProducts() {
+  const res = await fetch(`${GATEWAY}/products`, {
+    headers: { "X-API-KEY": API_KEY }
+  });
+  const data = await res.json();
+  const list = document.getElementById("productList");
+  list.innerHTML = "";
+  data.forEach(p => {
+    const div = document.createElement("div");
+    div.className = "product";
+    div.textContent = `${p.name} — Rs. ${p.price} (stock: ${p.stock})`;
+    list.appendChild(div);
+  });
+}
+
+async function addProduct() {
+  const res = await fetch(`${GATEWAY}/products`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-API-KEY": API_KEY },
+    body: JSON.stringify({
+      name: document.getElementById("prodName").value,
+      description: document.getElementById("prodDesc").value,
+      price: parseFloat(document.getElementById("prodPrice").value),
+      stock: parseInt(document.getElementById("prodStock").value)
+    })
+  });
+  document.getElementById("prodResult").textContent = await res.text();
+  loadProducts();
+}
+
+async function getProfile() {
+  const res = await fetch(`${GATEWAY}/auth/profile`, {
+    headers: { "Authorization": "Bearer " + jwtToken }
+  });
+  document.getElementById("profileResult").textContent = await res.text();
+}
+
+loadProducts();
+</script>
+</body>
+</html>
